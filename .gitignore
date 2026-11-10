@@ -1,0 +1,2 @@
+# Local archives include the private Terraform state backup.
+/exports/

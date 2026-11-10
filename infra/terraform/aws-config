@@ -1,0 +1,3 @@
+[profile keytouch-terraform]
+region = us-east-1
+credential_process = /opt/homebrew/bin/aws configure export-credentials --profile keytouch-login --format process

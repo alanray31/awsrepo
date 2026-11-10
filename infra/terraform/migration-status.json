@@ -1,0 +1,47 @@
+{
+  "account": "856551316572",
+  "region": "us-east-1",
+  "status": "complete",
+  "resources_changed": false,
+  "terraform_imports_applied": true,
+  "environments": {
+    "staging": {
+      "stack": "keytouch-cards-staging",
+      "cloudformation_resource_count": 13,
+      "terraform_import_count": 20,
+      "planned_creates": 0,
+      "planned_updates": 0,
+      "planned_deletes": 0,
+      "retention_change_set": "arn:aws:cloudformation:us-east-1:856551316572:changeSet/terraform-retain-1794281404/107d4bef-02b0-44a8-b3a6-85cf98286ba6",
+      "change_set_executed": true,
+      "status": "complete",
+      "stack_record_deleted": true,
+      "final_plan": "no_changes",
+      "verified_retained_resources": 13,
+      "lambda_code_hash_unchanged": true,
+      "state_file": "/Users/alanray/bin/infra/terraform/staging/terraform.tfstate"
+    },
+    "prod": {
+      "stack": "keytouch-cards-prod",
+      "cloudformation_resource_count": 18,
+      "terraform_import_count": 19,
+      "planned_creates": 0,
+      "planned_updates": 0,
+      "planned_deletes": 0,
+      "retention_change_set": "arn:aws:cloudformation:us-east-1:856551316572:changeSet/terraform-retain-1794281404/e11f8090-db45-46c3-aad7-b5317da64330",
+      "change_set_executed": true,
+      "status": "complete",
+      "stack_record_deleted": true,
+      "final_plan": "no_changes",
+      "verified_retained_resources": 18,
+      "lambda_code_hash_unchanged": true,
+      "state_file": "/Users/alanray/bin/infra/terraform/prod/terraform.tfstate"
+    }
+  },
+  "underlying_resources_retained": true,
+  "state_backend": "local",
+  "http_checks": {
+    "production_catalog": 200,
+    "staging_storefront": 200
+  }
+}

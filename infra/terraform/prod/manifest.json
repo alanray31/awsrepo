@@ -1,0 +1,97 @@
+[
+  {
+    "cloudformation": "AlertTopic",
+    "address": "aws_sns_topic.alert_topic",
+    "id": "arn:aws:sns:us-east-1:856551316572:keytouch-cards-prod-AlertTopic-z9JGvLeWHnTu"
+  },
+  {
+    "cloudformation": "Api",
+    "address": "aws_apigatewayv2_api.api",
+    "id": "x95spjuk36"
+  },
+  {
+    "cloudformation": "ApiFunction",
+    "address": "aws_lambda_function.api_function",
+    "id": "keytouch-cards-prod-api"
+  },
+  {
+    "cloudformation": "ApiIntegration",
+    "address": "aws_apigatewayv2_integration.api_integration",
+    "id": "x95spjuk36/n9so7w1"
+  },
+  {
+    "cloudformation": "ApiPermission",
+    "address": "aws_lambda_permission.api_permission",
+    "id": "keytouch-cards-prod-api/keytouch-cards-prod-ApiPermission-2x3i4BecSkL6"
+  },
+  {
+    "cloudformation": "ApiRole",
+    "address": "aws_iam_role.api_role",
+    "id": "keytouch-cards-prod-ApiRole-yeX7GyUHtxKd"
+  },
+  {
+    "cloudformation": "ApiRole",
+    "address": "aws_iam_role_policy.api_role_application",
+    "id": "keytouch-cards-prod-ApiRole-yeX7GyUHtxKd:application"
+  },
+  {
+    "cloudformation": "ApiStage",
+    "address": "aws_apigatewayv2_stage.api_stage",
+    "id": "x95spjuk36/$default"
+  },
+  {
+    "cloudformation": "BadSignatureAlarm",
+    "address": "aws_cloudwatch_metric_alarm.bad_signature_alarm",
+    "id": "keytouch-cards-prod-BadSignatureAlarm-z3LDKHvIrt9M"
+  },
+  {
+    "cloudformation": "BadSignatureFilter",
+    "address": "aws_cloudwatch_log_metric_filter.bad_signature_filter",
+    "id": "/aws/lambda/keytouch-cards-prod-api:BadSignatureFilter-rVrmM6meXmCc"
+  },
+  {
+    "cloudformation": "CatalogRoute",
+    "address": "aws_apigatewayv2_route.catalog_route",
+    "id": "x95spjuk36/tg1crx8"
+  },
+  {
+    "cloudformation": "ErrorAlarm",
+    "address": "aws_cloudwatch_metric_alarm.error_alarm",
+    "id": "keytouch-cards-prod-ErrorAlarm-vXAEIX0kXdyl"
+  },
+  {
+    "cloudformation": "ErrorFilter",
+    "address": "aws_cloudwatch_log_metric_filter.error_filter",
+    "id": "/aws/lambda/keytouch-cards-prod-api:ErrorFilter-aBB51tQEBNbq"
+  },
+  {
+    "cloudformation": "Inventory",
+    "address": "aws_dynamodb_table.inventory",
+    "id": "keytouch-cards-prod-Inventory-CVXMF8F8GGXK"
+  },
+  {
+    "cloudformation": "LambdaErrorAlarm",
+    "address": "aws_cloudwatch_metric_alarm.lambda_error_alarm",
+    "id": "keytouch-cards-prod-LambdaErrorAlarm-TK3yetluQzQc"
+  },
+  {
+    "cloudformation": "LogGroup",
+    "address": "aws_cloudwatch_log_group.log_group",
+    "id": "/aws/lambda/keytouch-cards-prod-api"
+  },
+  {
+    "cloudformation": "OversellAlarm",
+    "address": "aws_cloudwatch_metric_alarm.oversell_alarm",
+    "id": "keytouch-cards-prod-OversellAlarm-OimWPf7zyccf"
+  },
+  {
+    "cloudformation": "OversellFilter",
+    "address": "aws_cloudwatch_log_metric_filter.oversell_filter",
+    "id": "/aws/lambda/keytouch-cards-prod-api:OversellFilter-KFo3DXGVJoDG"
+  },
+  {
+    "cloudformation": "PostRoute",
+    "address": "aws_apigatewayv2_route.post_route",
+    "id": "x95spjuk36/by6nlz2"
+  }
+]
