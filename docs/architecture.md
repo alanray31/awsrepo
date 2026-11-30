@@ -26,7 +26,9 @@ assume them. They are unchanged.
 
 Do not add an `environment:` key to the dev plan or apply job. It changes the subject, so AWS sign-in would fail.
 
-**Local access** should use IAM Identity Center. Run `aws configure sso`, then `aws sso login --profile <name>`.
+**Local access** uses temporary credentials. Add MFA to your IAM user, then run
+`aws login --profile awsrepo-admin --region us-east-1`. Do not use the root user or create access keys.
+Identity Center is the better long-term choice, but it has no users or permission sets yet.
 Before running the scripts, set `AWS_PROFILE`, `EXPECTED_AWS_ACCOUNT_ID`, and `TF_STATE_BUCKET`.
 
 ## IAM permissions
