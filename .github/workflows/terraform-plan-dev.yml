@@ -1,0 +1,49 @@
+name: Terraform plan (dev)
+
+# The AWS role accepts only this file on main. Renaming it breaks sign-in.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Shared with the apply workflow, so dev runs never overlap.
+concurrency:
+  group: terraform-dev
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      EXPECTED_AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+      TERRAFORM_VERSION: ${{ vars.TERRAFORM_VERSION }}
+      TF_IN_AUTOMATION: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install verified Terraform
+        run: scripts/install-ci-tools.sh terraform
+      - name: Sign in to AWS with OIDC
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_DEV_PLAN_ROLE_ARN }}
+          role-session-name: awsrepo-dev-plan-${{ github.run_id }}
+          role-duration-seconds: 900
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
+      # The summary has addresses, actions, and a fingerprint, but no values.
+      # The plan file is never uploaded.
+      - name: Plan
+        run: scripts/plan.sh dev
+      - name: Report failure
+        if: failure()
+        run: echo "### Dev plan failed. Nothing was changed. See the job log." >> "$GITHUB_STEP_SUMMARY"

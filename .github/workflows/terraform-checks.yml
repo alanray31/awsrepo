@@ -1,0 +1,39 @@
+name: Terraform checks
+
+# Runs with no AWS credentials, so it is safe for pull requests.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terraform-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install verified tools
+        run: scripts/install-ci-tools.sh all
+      - name: Install Checkov with hash-checked dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/checkov"
+          "$RUNNER_TEMP/checkov/bin/pip" install --quiet --require-hashes --only-binary=:all: -r tests/requirements-ci.txt
+          echo "$RUNNER_TEMP/checkov/bin" >> "$GITHUB_PATH"
+      - name: Validate and lint
+        run: scripts/validate.sh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Test deployment safeguards
+        run: tests/test-safeguards.sh
+      - name: Security scan
+        if: ${{ !cancelled() }}
+        run: scripts/security-scan.sh
