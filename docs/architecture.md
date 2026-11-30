@@ -38,7 +38,7 @@ Before running the scripts, set `AWS_PROFILE`, `EXPECTED_AWS_ACCOUNT_ID`, and `T
 | List the dev state and lock keys | Yes | Yes |
 | Dev state object | Read | Read and write |
 | Dev lock object | Read, write, and delete | Read, write, and delete |
-| `/awsrepo/dev/*` parameters | Read | Read, create, update, and tag |
+| `/platform/dev/*` parameters | Read | Read, create, update, and tag |
 | Delete parameters | No | No |
 | List parameter metadata in this account and region | Yes | Yes |
 | IAM and other AWS services | No | No |
@@ -49,6 +49,9 @@ parameters in the account and region.
 The dev parameter is a `SecureString` encrypted with the AWS-managed `aws/ssm` key, so neither role
 has its own KMS permissions. A customer managed key would require them. This has not been tested with
 the CI roles.
+
+Parameter names use `/platform/` because SSM reserves names that start with `aws` or `ssm`, in any
+letter case. That includes `/awsrepo/`. The `ssm-parameter` module rejects these names.
 
 ## Deployment safeguards
 

@@ -9,7 +9,7 @@ require_dev "${1:-}"
 need aws jq
 check_account
 
-name="/awsrepo/dev/pipeline-validation"
+name="/platform/dev/pipeline-validation"
 result="$(aws ssm get-parameter --with-decryption --name "$name" --region "$AWS_REGION" --output json)" \
   || die "Could not read $name."
 jq -e '.Parameter.Type == "SecureString" and .Parameter.Value == "ok"' <<<"$result" >/dev/null \
