@@ -94,6 +94,8 @@ spending.
 | Provider checksum error | Run `terraform providers lock -platform=darwin_arm64 -platform=linux_amd64` in that root module, then review the lock file changes. |
 | CI tool checksum error | Stop and compare the version and checksum with the official release. Do not skip the check. |
 | `Checkov has only N CKV2_AWS graph checks` | Run `make install`, and make sure `~/.local/bin` comes before Homebrew on `PATH`. |
+| `No access to reserved parameter name` | SSM reserves names that start with `aws` or `ssm`, including `/awsrepo/`. Use `/platform/<env>/`. |
+| Local Checkov reports `CKV_AWS_358` for `bootstrap/main.tf` | Checkov 3.4.11 does not recognize the `@ID` parts of GitHub's immutable subject, which it sees only if the ignored `terraform.tfvars` exists. CI cannot see that value, so a CI pass does not verify the subject. Check that the live trust policies use the exact `repo:alanray31@120446926/awsrepo@1452195685:ref:refs/heads/main` subject with `StringEquals`. Do not skip the check or switch to the older format. |
 | `brew: command not found` | On Apple Silicon, run `eval "$(/opt/homebrew/bin/brew shellenv zsh)"`. On Intel, use `/usr/local/bin/brew`. |
 | `sudo: a terminal is required` | Run the install in a regular Terminal window. |
 

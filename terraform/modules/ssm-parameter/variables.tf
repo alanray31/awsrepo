@@ -6,6 +6,12 @@ variable "name" {
     condition     = can(regex("^/[A-Za-z0-9_./-]+$", var.name))
     error_message = "The name must start with / and contain only letters, digits, and _ . / - characters."
   }
+
+  # SSM rejects these only during apply, so check them before planning.
+  validation {
+    condition     = !can(regex("^/(aws|ssm)", lower(var.name)))
+    error_message = "SSM reserves names that start with aws or ssm, in any letter case. This includes /awsrepo."
+  }
 }
 
 variable "description" {
