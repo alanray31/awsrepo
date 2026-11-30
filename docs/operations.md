@@ -93,6 +93,7 @@ spending.
 | State is locked | Make sure no local or GitHub run is active. See [state recovery](#terraform-state-recovery). |
 | Provider checksum error | Run `terraform providers lock -platform=darwin_arm64 -platform=linux_amd64` in that root module, then review the lock file changes. |
 | CI tool checksum error | Stop and compare the version and checksum with the official release. Do not skip the check. |
+| `Checkov has only N CKV2_AWS graph checks` | Run `make install`, and make sure `~/.local/bin` comes before Homebrew on `PATH`. |
 | `brew: command not found` | On Apple Silicon, run `eval "$(/opt/homebrew/bin/brew shellenv zsh)"`. On Intel, use `/usr/local/bin/brew`. |
 | `sudo: a terminal is required` | Run the install in a regular Terminal window. |
 
@@ -133,7 +134,10 @@ its separate backups.
 - **TFLint:** Update it in both install scripts, and update the checksum in `install-ci-tools.sh`.
   `install-tools.sh` does not replace an installed copy.
 - **Trivy and actionlint:** Update the version and checksum in `scripts/install-ci-tools.sh`.
-- **Checkov:** Regenerate `tests/requirements-ci.txt`. Change the version to update Checkov:
+- **Checkov:** Install it with uv, not Homebrew. The Homebrew 3.4.11 package lacks the CKV2 graph
+  checks and skips them without warning. `security-scan.sh` stops if too few are available. Update
+  the version in `scripts/install-tools.sh`, then use the same version here to regenerate
+  `tests/requirements-ci.txt`:
 
   ```sh
   echo "checkov==3.4.11" | uv pip compile - --generate-hashes --python-version 3.12 \

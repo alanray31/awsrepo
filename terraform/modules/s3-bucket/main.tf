@@ -94,3 +94,43 @@ resource "aws_s3_bucket_policy" "this" {
   policy     = data.aws_iam_policy_document.tls_only.json
   depends_on = [aws_s3_bucket_public_access_block.this]
 }
+
+# Sends object events to the default EventBridge bus. Rules decide what uses them.
+resource "aws_s3_bucket_notification" "this" {
+  bucket      = aws_s3_bucket.this.id
+  eventbridge = true
+}
+
+# The replica bucket must be versioned and should be in another region.
+# Replica storage, requests, and data transfer are billed.
+resource "aws_s3_bucket_replication_configuration" "this" {
+  bucket = aws_s3_bucket.this.id
+  role   = var.replication_role_arn
+
+  rule {
+    id     = "replicate-all"
+    status = "Enabled"
+    filter {}
+
+    delete_marker_replication {
+      status = "Disabled"
+    }
+
+    source_selection_criteria {
+      sse_kms_encrypted_objects {
+        status = "Enabled"
+      }
+    }
+
+    destination {
+      bucket        = var.replica_bucket_arn
+      storage_class = "STANDARD_IA"
+
+      encryption_configuration {
+        replica_kms_key_id = var.replica_kms_key_arn
+      }
+    }
+  }
+
+  depends_on = [aws_s3_bucket_versioning.this]
+}

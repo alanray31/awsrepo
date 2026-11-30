@@ -10,8 +10,8 @@ need aws jq
 check_account
 
 name="/awsrepo/dev/pipeline-validation"
-result="$(aws ssm get-parameter --name "$name" --region "$AWS_REGION" --output json)" \
+result="$(aws ssm get-parameter --with-decryption --name "$name" --region "$AWS_REGION" --output json)" \
   || die "Could not read $name."
-jq -e '.Parameter.Type == "String" and .Parameter.Value == "ok"' <<<"$result" >/dev/null \
+jq -e '.Parameter.Type == "SecureString" and .Parameter.Value == "ok"' <<<"$result" >/dev/null \
   || die "$name exists but does not have the expected type and value."
 echo "Healthy: $name (version $(jq -r '.Parameter.Version' <<<"$result"))"

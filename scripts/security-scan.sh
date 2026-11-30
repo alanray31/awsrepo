@@ -8,6 +8,13 @@ need trivy checkov
 cd "$REPO_ROOT"
 status=0
 
+# An incomplete Checkov package can skip its graph checks and still pass.
+graph_checks="$(checkov --list --framework terraform 2>/dev/null \
+  | grep -oE 'CKV2_AWS_[0-9]+' | sort -u | wc -l | tr -d ' ')" || graph_checks=0
+[[ "$graph_checks" -ge 50 ]] \
+  || die "Checkov has only $graph_checks CKV2_AWS graph checks, so the scan would be incomplete. Run scripts/install-tools.sh and make sure ~/.local/bin comes first on PATH."
+echo "Checkov graph checks available: $graph_checks"
+
 echo "== trivy: secrets (whole repository)"
 trivy fs --quiet --scanners secret --exit-code 1 --skip-dirs '**/.terraform' . || status=1
 

@@ -44,6 +44,10 @@ Before running the scripts, set `AWS_PROFILE`, `EXPECTED_AWS_ACCOUNT_ID`, and `T
 `ssm:DescribeParameters` returns metadata, not values. The AWS provider needs it, and it covers all
 parameters in the account and region.
 
+The dev parameter is a `SecureString` encrypted with the AWS-managed `aws/ssm` key, so neither role
+has its own KMS permissions. A customer managed key would require them. This has not been tested with
+the CI roles.
+
 ## Deployment safeguards
 
 - Pull requests run checks only. They have no AWS access.
@@ -73,7 +77,7 @@ parameters in the account and region.
 | Area | Modules | Main cost considerations |
 |---|---|---|
 | Network and compute | `network`, `ec2-instance`, `windows-server` | Instances, storage, and flow logs; Windows costs more |
-| Web | `s3-bucket`, `cloudfront`, `route53-records`, `acm-certificate` | Storage, traffic, replica bucket, and WAF |
+| Web | `s3-bucket`, `cloudfront`, `route53-records`, `acm-certificate` | Storage, traffic, replica bucket and transfer, and WAF (billed per web ACL, rule, and request) |
 | Applications | `lambda-function`, `http-api` | Requests, run time, and logs |
 | Data | `dynamodb-table`, `rds-instance` | Multi-AZ RDS is billed hourly |
 | Security | `iam-role`, `secret` | Monthly charge per secret, plus rotation |
