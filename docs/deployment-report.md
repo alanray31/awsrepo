@@ -2,11 +2,23 @@
 
 Started: 2026-11-29. Updated: 2026-11-30. Branch: `feature/terraform-pipeline`. AWS account: `856551316572` (confirmed by the owner).
 
-**The dev CI roles have been created. No dev application resources have been deployed.** After
-approval, the bootstrap apply added 2 IAM roles and 2 inline policies, with 0 changes and 0 deletions.
-It also created the bootstrap state file. Six GitHub repository variables were then added, also after
-approval. [Pull request #1](https://github.com/alanray31/awsrepo/pull/1) had not been merged when this
-report was updated.
+**The dev CI roles have been created, but the first dev apply failed. No dev parameter exists.** After
+approval, the bootstrap apply added 2 IAM roles and 2 inline policies, and six GitHub repository
+variables were set. [Pull request #1](https://github.com/alanray31/awsrepo/pull/1) was merged as `50b2b49`.
+
+### First dev apply
+
+OIDC sign-in, the approved commit, and the plan fingerprint all passed. SSM then rejected
+`/awsrepo/dev/pipeline-validation`, because it reserves names that start with `aws` or `ssm`, in any
+letter case. Validation, the security scans, and the plan did not catch this.
+
+- No parameter was created, and no state lock remained.
+- Terraform saved a dev state file with no resources and one output containing the rejected name. It
+  can stay in place.
+- The fix uses `/platform/dev/`. The `ssm-parameter` module now rejects reserved names before planning,
+  and `scripts/validate.sh` runs tests for this rule.
+- Both dev roles allow access only to the old path, so their policies must be updated before another
+  apply.
 
 ## Phase status
 
@@ -16,12 +28,12 @@ report was updated.
 | 2. Tools | PASS | All required tools are installed. Docker, Terragrunt, and Copilot were left out. |
 | 3. VS Code | PASS | Installed all 10 requested extensions and added workspace settings. |
 | 4. GitHub | PASS | Signed in as `alanray31`, cloned the repository, pushed the feature branch, and opened pull request #1. Nothing has been merged. |
-| 5. AWS | BLOCKED | Local sign-in uses temporary credentials from `aws login`. The dev roles exist and match the approved plan. GitHub OIDC sign-in has not been tested. |
+| 5. AWS | PASS | Local sign-in uses temporary credentials. GitHub OIDC sign-in works with both dev roles. The roles still need the parameter path fix described below. |
 | 6. Terraform structure | PASS | Added the configurations, provider lock files, and scripts. All 4 root configurations validate. |
-| 7. Remote state | BLOCKED | Bootstrap state is stored in the existing bucket, encrypted and versioned. Dev state does not exist yet. Extra deletion protection needs approval. |
-| 8. GitHub Actions | BLOCKED | The checks workflow runs on pull request #1; see it for current results. Six repository variables are set. The plan and apply workflows have not run. Required reviewers cannot be enforced, so there is no production workflow. |
+| 7. Remote state | BLOCKED | Bootstrap and dev state are stored in the existing bucket. Dev state contains no resources because the first apply failed. Extra deletion protection needs approval. |
+| 8. GitHub Actions | BLOCKED | The checks and plan workflows pass. The first apply workflow run failed. Required reviewers cannot be enforced, so there is no production workflow. |
 | 9. Modules | PASS | All 17 service modules and the SSM module validate and pass security scans. None of the service modules are used or deployed. |
-| 10. Testing | BLOCKED | All checks that do not need AWS pass. The bootstrap plan, apply, and follow-up checks pass. The dev plan, apply, and health check have not run. |
+| 10. Testing | FAIL | The first dev apply failed because SSM reserves the parameter name. No parameter was created. The fix needs approval. |
 | 11. Documentation | PASS | Added the architecture guide, operations guide, and this report. |
 
 ## Tool versions
@@ -68,8 +80,9 @@ macOS quarantine flag. Only HashiCorp's `terraform` formula was trusted, not its
 | Live role trust and permissions | PASS: both roles match the approved plan, with no managed policies attached |
 | Bootstrap follow-up plan | PASS: no changes |
 | Existing staging roles, OIDC providers, and bucket settings | PASS: role trust and permissions and the checked bucket settings are unchanged; both providers are still present |
-| Dev plan | NOT RUN: needs a merge to `main` |
-| Dev apply and health check | BLOCKED: need a reviewed dev plan and approval |
+| First dev plan | PASS: 1 to create, commit `50b2b49`, [run 46396105672](https://github.com/alanray31/awsrepo/actions/runs/46396105672) |
+| First dev apply | FAIL: reserved parameter name, [run 46397859543](https://github.com/alanray31/awsrepo/actions/runs/46397859543); not retried; `DEV_APPROVED_PLAN` was deleted |
+| Dev health check | NOT RUN: skipped after the apply failed |
 
 **Correction:** The first local Checkov results were incomplete. Homebrew's Checkov 3.4.11 package
 includes none of the graph check definition files, so it skipped the CKV2 checks without warning. The
@@ -105,15 +118,15 @@ misconfiguration scans did not cover `infra/terraform/`. The Trivy secret scan d
 
 ## Approvals and next steps
 
-Completed after approval: opening pull request #1, creating the dev roles, and setting the repository
-variables.
+Completed after approval: opening and merging pull request #1, creating the dev roles, setting the
+repository variables, running the dev plan, and trying the dev apply once. The apply failed.
 
 1. Add MFA to `alanray`.
-2. Review pull request #1 and its checks, then approve merging it to `main`.
-3. Run and review the dev plan. This is the first test of GitHub OIDC sign-in. The plan should create
-   one SSM parameter.
-4. Approve setting `DEV_APPROVED_PLAN` and running the dev apply. Then check the parameter in AWS.
-5. Decide separately on state bucket deletion protection, the unused access key, the older staging
+2. Open a pull request for the parameter name fix, then approve merging it.
+3. Review and approve a bootstrap plan that changes the parameter path in both role policies.
+4. Run and review a new dev plan. The earlier fingerprint can no longer be used.
+5. Approve a new dev apply, then check the parameter in AWS.
+6. Decide separately on state bucket deletion protection, the unused access key, the older staging
    roles, the extra OIDC provider, setting up Identity Center, and how to enforce production approval.
 
 See the [operations guide](operations.md) for deployment, rollback, and state recovery.
