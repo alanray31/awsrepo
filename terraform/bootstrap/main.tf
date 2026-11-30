@@ -12,7 +12,7 @@ data "aws_s3_bucket" "state" {
 locals {
   state_key     = "awsrepo/dev/platform.tfstate"
   lock_key      = "${local.state_key}.tflock"
-  parameter_arn = "arn:aws:ssm:${var.aws_region}:${var.aws_account_id}:parameter/awsrepo/dev/*"
+  parameter_arn = "arn:aws:ssm:${var.aws_region}:${var.aws_account_id}:parameter/platform/dev/*"
 
   roles = {
     plan = {

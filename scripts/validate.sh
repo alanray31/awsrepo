@@ -31,6 +31,9 @@ for dir in "$work"/modules/*/; do
   echo "== terraform validate: modules/$(basename "$dir")"
   terraform -chdir="$dir" init -backend=false -input=false >/dev/null
   terraform -chdir="$dir" validate
+  if compgen -G "${dir}tests/*.tftest.hcl" >/dev/null; then
+    terraform -chdir="$dir" test
+  fi
 done
 
 echo "== tflint"

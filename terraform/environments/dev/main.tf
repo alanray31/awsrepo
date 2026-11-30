@@ -2,7 +2,7 @@
 module "pipeline_validation" {
   source = "../../modules/ssm-parameter"
 
-  name        = "/awsrepo/dev/pipeline-validation"
+  name        = "/platform/dev/pipeline-validation"
   description = "Validates the awsrepo Terraform pipeline in dev."
   value       = "ok"
 }
