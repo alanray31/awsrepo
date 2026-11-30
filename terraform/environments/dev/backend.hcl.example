@@ -1,0 +1,5 @@
+bucket       = "tfstate-856551316572-us-east-1"
+key          = "awsrepo/dev/platform.tfstate"
+region       = "us-east-1"
+encrypt      = true
+use_lockfile = true
