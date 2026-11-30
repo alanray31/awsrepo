@@ -1,0 +1,71 @@
+name: Terraform apply (dev)
+
+# The AWS role accepts only this file on main. Renaming it breaks sign-in.
+# After reviewing a plan, set the DEV_APPROVED_PLAN repository variable to
+# COMMIT_SHA:PLAN_FINGERPRINT. Any mismatch stops the apply.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Shared with the plan workflow. A running apply is never canceled.
+concurrency:
+  group: terraform-dev
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      EXPECTED_AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+      TERRAFORM_VERSION: ${{ vars.TERRAFORM_VERSION }}
+      TF_IN_AUTOMATION: "true"
+    steps:
+      - name: Check the approved commit and fingerprint
+        env:
+          APPROVED_PLAN: ${{ vars.DEV_APPROVED_PLAN }}
+        run: |
+          if [[ ! "$APPROVED_PLAN" =~ ^[0-9a-f]{40}:[0-9a-f]{64}$ ]]; then
+            echo "::error::Set DEV_APPROVED_PLAN to COMMIT_SHA:PLAN_FINGERPRINT after reviewing a plan."
+            exit 1
+          fi
+          if [[ "${APPROVED_PLAN%%:*}" != "$GITHUB_SHA" ]]; then
+            echo "::error::This run's commit does not match the reviewed commit. Run and review a new plan."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install verified Terraform
+        run: scripts/install-ci-tools.sh terraform
+      - name: Sign in to AWS with OIDC
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_DEV_APPLY_ROLE_ARN }}
+          role-session-name: awsrepo-dev-apply-${{ github.run_id }}
+          role-duration-seconds: 1800
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
+      - name: Apply the reviewed plan
+        env:
+          APPROVED_PLAN: ${{ vars.DEV_APPROVED_PLAN }}
+        run: scripts/deploy.sh dev "${APPROVED_PLAN##*:}"
+      - name: Verify the deployment
+        run: scripts/health-check.sh dev
+      - name: Report result
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          echo "### Dev apply: $JOB_STATUS" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$JOB_STATUS" != "success" ]]; then
+            echo "Check the log and AWS before retrying; changes may have been partly applied. See docs/operations.md." >> "$GITHUB_STEP_SUMMARY"
+          fi

@@ -1,2 +1,21 @@
 # Local archives include the private Terraform state backup.
 /exports/
+
+# Terraform (new code under terraform/; infra/terraform has its own rules)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.plan.json
+terraform/**/*.tfvars
+!terraform/**/*.tfvars.example
+terraform/**/backend.hcl
+crash.log
+crash.*.log
+
+# Local tooling
+.env
+.env.*
+.venv/
+__pycache__/
+.DS_Store
