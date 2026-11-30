@@ -47,8 +47,8 @@ Before running the scripts, set `AWS_PROFILE`, `EXPECTED_AWS_ACCOUNT_ID`, and `T
 parameters in the account and region.
 
 The dev parameter is a `SecureString` encrypted with the AWS-managed `aws/ssm` key, so neither role
-has its own KMS permissions. A customer managed key would require them. This has not been tested with
-the CI roles.
+has its own KMS permissions. A customer managed key would require them. The apply role has
+created and read this parameter, and the plan role has read it, without any extra KMS permissions.
 
 Parameter names use `/platform/` because SSM reserves names that start with `aws` or `ssm`, in any
 letter case. That includes `/awsrepo/`. The `ssm-parameter` module rejects these names.
