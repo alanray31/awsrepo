@@ -5,6 +5,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 TFLINT_VERSION="0.66.0"
+CHECKOV_VERSION="3.4.11" # keep in sync with tests/requirements-ci.txt
 
 [[ "$(uname -s)" == "Darwin" ]] || die "This script supports macOS only."
 xcode-select -p >/dev/null 2>&1 || die "Install Xcode Command Line Tools first: xcode-select --install"
@@ -15,6 +16,10 @@ brew tap hashicorp/tap
 brew trust --formula hashicorp/tap/terraform
 # The Session Manager plugin prompts for an administrator password if missing.
 HOMEBREW_NO_AUTO_UPDATE=1 brew bundle install --no-upgrade --file="$REPO_ROOT/Brewfile"
+
+# uv installs the PyPI package, which includes the graph checks that the
+# Homebrew package is missing. Python 3.12 matches CI.
+uv tool install --python 3.12 --no-build "checkov==$CHECKOV_VERSION"
 
 if command -v tflint >/dev/null 2>&1; then
   echo "TFLint is already installed: $(tflint --version | head -1)"

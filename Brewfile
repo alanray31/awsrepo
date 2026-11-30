@@ -5,6 +5,8 @@
 #
 # Not listed here:
 #   - TFLint: installed from a verified GitHub release by scripts/install-tools.sh
+#   - Checkov: the Homebrew 3.4.11 package lacks the CKV2 graph checks, so
+#     scripts/install-tools.sh installs it with uv
 #   - Docker: requires separate approval
 #   - Terragrunt: not needed for the per-environment root module layout
 
@@ -35,7 +37,6 @@ brew "tree"
 # Linting and security
 brew "shellcheck"
 brew "trivy"
-brew "checkov"
 
 # Applications
 cask "visual-studio-code"

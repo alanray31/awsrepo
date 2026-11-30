@@ -14,6 +14,12 @@ variable "description" {
 }
 
 variable "value" {
-  description = "Non-sensitive value. It is stored in plain text in SSM and in Terraform state; use Secrets Manager for secrets."
+  description = "Non-sensitive value. SSM encrypts it, but Terraform state also stores it. Use Secrets Manager for secrets."
   type        = string
+}
+
+variable "kms_key_id" {
+  description = "KMS key for encryption. The default AWS-managed key has no monthly charge; a customer managed key also needs KMS permissions."
+  type        = string
+  default     = "alias/aws/ssm"
 }

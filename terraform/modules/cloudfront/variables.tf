@@ -18,8 +18,8 @@ variable "certificate_arn" {
   type        = string
 }
 
-variable "web_acl_arn" {
-  description = "WAFv2 web ACL ARN with CLOUDFRONT scope. WAF is billed separately."
+variable "waf_log_destination_arn" {
+  description = "ARN for WAF logs. The log group, bucket, or Firehose stream name must start with aws-waf-logs-."
   type        = string
 }
 
