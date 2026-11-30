@@ -1,0 +1,5 @@
+aws_account_id        = "856551316572"
+aws_region            = "us-east-1"
+state_bucket_name     = "tfstate-856551316572-us-east-1"
+github_repository     = "alanray31/awsrepo"
+github_subject_prefix = "repo:alanray31@120446926/awsrepo@1452195685"

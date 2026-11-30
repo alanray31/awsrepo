@@ -1,0 +1,28 @@
+# Enable with: pre-commit install
+# Local hooks use the installed tools, so there are no third-party hook repos.
+repos:
+  - repo: local
+    hooks:
+      - id: terraform-fmt
+        name: terraform fmt
+        entry: terraform fmt -check -recursive terraform
+        language: system
+        pass_filenames: false
+        files: ^terraform/.*\.(tf|tfvars)$
+      - id: shellcheck
+        name: shellcheck
+        entry: shellcheck -x
+        language: system
+        files: ^(scripts|tests)/.*\.sh$
+      - id: actionlint
+        name: actionlint
+        entry: actionlint
+        language: system
+        pass_filenames: false
+        files: ^\.github/workflows/
+      - id: trivy-secrets
+        name: trivy secret scan
+        entry: trivy fs --quiet --scanners secret --exit-code 1 --skip-dirs '**/.terraform' .
+        language: system
+        pass_filenames: false
+        always_run: true
