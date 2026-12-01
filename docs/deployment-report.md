@@ -1,10 +1,11 @@
 # Deployment report
 
-Started: 2026-11-29. Updated: 2026-11-30. Branch: `feature/terraform-pipeline`. AWS account: `856551316572` (confirmed by the owner).
+Started: 2026-11-29. Updated: 2026-11-30. Deployed commit: `1c6b9bf`. AWS account: `856551316572` (confirmed by the owner).
 
-**The dev CI roles have been created, but the first dev apply failed. No dev parameter exists.** After
-approval, the bootstrap apply added 2 IAM roles and 2 inline policies, and six GitHub repository
-variables were set. [Pull request #1](https://github.com/alanray31/awsrepo/pull/1) was merged as `50b2b49`.
+**The dev pipeline works from start to finish.** It created one SSM parameter,
+`/platform/dev/pipeline-validation`. The health check passed, and a follow-up plan shows no changes.
+The first apply failed because of a reserved parameter name. The second apply succeeded after the fix
+was reviewed and approved.
 
 ### First dev apply
 
@@ -13,12 +14,25 @@ OIDC sign-in, the approved commit, and the plan fingerprint all passed. SSM then
 letter case. Validation, the security scans, and the plan did not catch this.
 
 - No parameter was created, and no state lock remained.
-- Terraform saved a dev state file with no resources and one output containing the rejected name. It
-  can stay in place.
+- Terraform saved a dev state file with no resources and one output containing the rejected name. The
+  second apply updated both.
 - The fix uses `/platform/dev/`. The `ssm-parameter` module now rejects reserved names before planning,
   and `scripts/validate.sh` runs tests for this rule.
-- Both dev roles allow access only to the old path, so their policies must be updated before another
+- Both dev roles allowed access only to the old path, so their policies were updated before the second
   apply.
+
+### Fix and second dev apply
+
+- [Pull request #2](https://github.com/alanray31/awsrepo/pull/2) was merged as `1c6b9bf` after its checks passed. The checks on `main`
+  also passed.
+- The approved bootstrap apply changed only the parameter path in the two role policies. The first
+  automated check stopped before the apply because the plan listed drift on both role resources. Each
+  role now listed its existing inline policy, and its empty tags had changed from `null` to `{}`.
+  Neither role resource was going to change. The check was updated to allow only those exact
+  differences, and it passed before the apply.
+- GitHub and a local run produced the same dev plan fingerprint:
+  `f1cc5d2381b59352d4445ae48572f1e328265d77d893d74d14a0be6b0841b26c`.
+- The approved dev apply was started once and succeeded. `DEV_APPROVED_PLAN` was then deleted.
 
 ## Phase status
 
@@ -27,13 +41,13 @@ letter case. Validation, the security scans, and the plan did not catch this.
 | 1. Discovery | PASS | Checked macOS 27.2.1, Apple M3 Max, tools, shell files, GitHub, and AWS. Backed up the shell files. |
 | 2. Tools | PASS | All required tools are installed. Docker, Terragrunt, and Copilot were left out. |
 | 3. VS Code | PASS | Installed all 10 requested extensions and added workspace settings. |
-| 4. GitHub | PASS | Signed in as `alanray31`, cloned the repository, pushed the feature branch, and opened pull request #1. Nothing has been merged. |
-| 5. AWS | PASS | Local sign-in uses temporary credentials. GitHub OIDC sign-in works with both dev roles. The roles still need the parameter path fix described below. |
+| 4. GitHub | PASS | Signed in as `alanray31` and cloned the repository. Pull requests #1 and #2 were merged after approval. |
+| 5. AWS | PASS | Local sign-in uses temporary credentials. GitHub OIDC sign-in works with both dev roles, and their policies use the new parameter path. |
 | 6. Terraform structure | PASS | Added the configurations, provider lock files, and scripts. All 4 root configurations validate. |
-| 7. Remote state | BLOCKED | Bootstrap and dev state are stored in the existing bucket. Dev state contains no resources because the first apply failed. Extra deletion protection needs approval. |
-| 8. GitHub Actions | BLOCKED | The checks and plan workflows pass. The first apply workflow run failed. Required reviewers cannot be enforced, so there is no production workflow. |
+| 7. Remote state | BLOCKED | Bootstrap and dev state work, with encryption, versioning, and locking. Extra deletion protection needs a decision from the owner. |
+| 8. GitHub Actions | BLOCKED | The checks, plan, and apply workflows all pass. Required reviewers cannot be enforced, so there is no production workflow. |
 | 9. Modules | PASS | All 17 service modules and the SSM module validate and pass security scans. None of the service modules are used or deployed. |
-| 10. Testing | FAIL | The first dev apply failed because SSM reserves the parameter name. No parameter was created. The fix needs approval. |
+| 10. Testing | PASS | The second dev apply, health check, separate AWS checks, and follow-up plan passed. The first apply failed, as described above. |
 | 11. Documentation | PASS | Added the architecture guide, operations guide, and this report. |
 
 ## Tool versions
@@ -66,12 +80,13 @@ macOS quarantine flag. Only HashiCorp's `terraform` formula was trusted, not its
 | AWS STS | PASS through the AWS connector and the local AWS CLI (IAM user `alanray`; temporary credentials confirmed locally) |
 | Terraform format | PASS |
 | Terraform init (without the backend) and validate | PASS: 22 of 22 (4 root configurations and 18 modules) |
-| Terraform init (with the S3 backend) | PASS for bootstrap; NOT RUN for dev |
+| Terraform init (with the S3 backend) | PASS for bootstrap and dev |
 | TFLint, ShellCheck, and actionlint | PASS |
 | Deployment safeguard tests | PASS: 11 of 11, using fake AWS and Terraform commands |
+| Parameter name tests | PASS: 4 of 4, locally and on GitHub, using a mock provider |
 | Trivy secret scan (whole repository) | PASS |
 | Trivy misconfiguration scan (`terraform/`, medium severity and above) | PASS |
-| Checkov (`terraform/`) | PASS: 178 passed, 0 failed, 0 skipped, with 72 CKV2_AWS graph checks available |
+| Checkov (`terraform/`) | PASS on GitHub: 178 passed, 0 failed, 0 skipped. With the ignored `terraform.tfvars`, the local scan reports `CKV_AWS_358`; see the [operations guide](operations.md). A CI pass does not verify that rule. |
 | Checkov (GitHub Actions) | PASS: 96 passed, 0 failed, 0 skipped |
 | pre-commit configuration | PASS; the Git hook is not installed |
 | `install-ci-tools.sh` on a GitHub runner | PASS |
@@ -82,7 +97,14 @@ macOS quarantine flag. Only HashiCorp's `terraform` formula was trusted, not its
 | Existing staging roles, OIDC providers, and bucket settings | PASS: role trust and permissions and the checked bucket settings are unchanged; both providers are still present |
 | First dev plan | PASS: 1 to create, commit `50b2b49`, [run 46396105672](https://github.com/alanray31/awsrepo/actions/runs/46396105672) |
 | First dev apply | FAIL: reserved parameter name, [run 46397859543](https://github.com/alanray31/awsrepo/actions/runs/46397859543); not retried; `DEV_APPROVED_PLAN` was deleted |
-| Dev health check | NOT RUN: skipped after the apply failed |
+| Bootstrap policy update | PASS: 0 added, 2 changed, 0 destroyed (commit `1c6b9bf`); only the path changed in each live policy, and trust did not change |
+| Bootstrap follow-up plan after the update | PASS: no changes |
+| Second dev plan | PASS: 1 to create and 1 output to update, commit `1c6b9bf`, [run 46540330278](https://github.com/alanray31/awsrepo/actions/runs/46540330278) |
+| Second dev apply | PASS: [run 46540686598](https://github.com/alanray31/awsrepo/actions/runs/46540686598) |
+| Dev health check | PASS: in the same run, parameter version 1 |
+| Parameter in AWS | PASS: Standard `SecureString` with the expected value, `alias/aws/ssm` encryption, and the expected 3 tags; created by the apply role |
+| Dev state in AWS | PASS: serial 2 with 1 resource, encrypted and versioned; no lock file remained after the apply |
+| Dev follow-up plan | PASS: no resource changes on GitHub, [run 46540847244](https://github.com/alanray31/awsrepo/actions/runs/46540847244); a local plan also showed no output changes |
 
 **Correction:** The first local Checkov results were incomplete. Homebrew's Checkov 3.4.11 package
 includes none of the graph check definition files, so it skipped the CKV2 checks without warning. The
@@ -118,15 +140,12 @@ misconfiguration scans did not cover `infra/terraform/`. The Trivy secret scan d
 
 ## Approvals and next steps
 
-Completed after approval: opening and merging pull request #1, creating the dev roles, setting the
-repository variables, running the dev plan, and trying the dev apply once. The apply failed.
+Completed after approval: merging pull requests #1 and #2, creating and updating the dev roles, setting
+the repository variables, and running the dev plans and applies. No apply approval is currently set.
 
-1. Add MFA to `alanray`.
-2. Open a pull request for the parameter name fix, then approve merging it.
-3. Review and approve a bootstrap plan that changes the parameter path in both role policies.
-4. Run and review a new dev plan. The earlier fingerprint can no longer be used.
-5. Approve a new dev apply, then check the parameter in AWS.
-6. Decide separately on state bucket deletion protection, the unused access key, the older staging
+1. Add MFA to `alanray`. It still had none just before the bootstrap policy update.
+2. Decide separately on state bucket deletion protection, the unused access key, the older staging
    roles, the extra OIDC provider, setting up Identity Center, and how to enforce production approval.
+3. Confirm that the original Keytouch state and its private backup still exist.
 
 See the [operations guide](operations.md) for deployment, rollback, and state recovery.
