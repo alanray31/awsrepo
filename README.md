@@ -18,6 +18,7 @@ The application release script mentioned in the migration notes remains in the o
 | `terraform/environments/` | Environment configurations; staging and prod are empty |
 | `terraform/modules/` | Reusable modules; unused modules are not deployed |
 | `scripts/`, `tests/` | Automation and its safeguard tests |
+| `sites/be-fierce/` | Be Fierce website and Fierce Polly game (static build; see its README) |
 | `.github/workflows/` | Checks, manual dev plan, and manual dev apply |
 
 Run `make help` to list commands, or `make check` to run every check that does not need AWS. See the [architecture and security guide](docs/architecture.md), [operations guide](docs/operations.md), and [deployment report](docs/deployment-report.md).

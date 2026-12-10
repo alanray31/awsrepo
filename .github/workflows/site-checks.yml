@@ -1,0 +1,46 @@
+name: Be Fierce site checks
+
+# Builds and tests the Be Fierce website and Fierce Polly. No AWS credentials and no
+# deployment: production releases go through sites/be-fierce/deploy/deploy.sh after
+# review. Uses the runner's preinstalled Node and Google Chrome, so no extra actions.
+on:
+  pull_request:
+    paths: ['sites/be-fierce/**', '.github/workflows/site-checks.yml']
+  push:
+    branches: [main]
+    paths: ['sites/be-fierce/**', '.github/workflows/site-checks.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  site:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: sites/be-fierce
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Show tool versions
+        run: node --version && npm --version && google-chrome --version
+      - name: Install dependencies (lockfile only)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+      - name: Type check
+        run: npm run typecheck
+      - name: Unit tests and course simulations
+        run: npm test
+      - name: Production build
+        run: npx vite build
+      - name: Browser tests (desktop and mobile)
+        env:
+          CHROME: /usr/bin/google-chrome
+        run: npx playwright test
