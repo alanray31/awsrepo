@@ -48,10 +48,11 @@ test('pause, resume and restart with confirmation', async ({ page }, info) => {
   await page.keyboard.down('KeyW'); await page.waitForTimeout(800); await page.keyboard.up('KeyW');
   const before = await dbg(page);
   await page.keyboard.press('KeyR');
+  await page.waitForTimeout(250);
   expect((await dbg(page)).z).toBeCloseTo(before.z, 0);
+  await expect(page.locator('[data-toast]')).toContainText('Press R again');
   await page.keyboard.press('KeyR');
-  await page.waitForTimeout(100);
-  expect((await dbg(page)).z).toBeLessThan(3);
+  await expect.poll(async () => (await dbg(page)).z, { timeout: 3000 }).toBeLessThan(3);
 });
 
 test('touch controls appear and move Polly on a phone', async ({ page }, info) => {
